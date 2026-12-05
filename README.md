@@ -20,7 +20,11 @@ mein **Share → TuneGrab** daba kar link seedha app mein aa jayega.
 
 ## Agar "YouTube blocked the server" aaye
 
-Free servers ko YouTube kabhi kabhi bot samajh leta hai. Hal:
+Server mein **PO token helper** laga hua hai (bgutil-ytdlp-pot-provider), jo YouTube ko
+sabit karta hai ke request bot ki nahi. Ye chal raha hai ya nahi, dekhne ke liye
+`/healthz` kholein: `"pot": true` hona chahiye.
+
+Agar phir bhi block aaye to cookies bhi daal dein:
 
 1. Ek **naya, fazool Google account** banayein (apna asli account kabhi na use karein).
 2. Chrome ki Incognito window mein us account se youtube.com par login karein.

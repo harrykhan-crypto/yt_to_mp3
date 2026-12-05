@@ -2,3 +2,4 @@ fastapi==0.165.*
 uvicorn[standard]==0.54.*
 yt-dlp[default]==2026.11.23
 itsdangerous==2.2.*
+bgutil-ytdlp-pot-provider==2.0.2

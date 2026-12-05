@@ -2,6 +2,7 @@
 import asyncio
 import contextlib
 import logging
+import urllib.request
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -19,6 +20,15 @@ from .urls import normalize_youtube_url
 logging.basicConfig(level=logging.INFO)
 STATIC = Path(__file__).parent / "static"
 SWEEP_EVERY = 600
+POT_URL = "http://127.0.0.1:4416/ping"
+
+
+def _pot_alive() -> bool:
+    try:
+        with urllib.request.urlopen(POT_URL, timeout=1) as r:
+            return r.status == 200
+    except Exception:
+        return False
 
 
 class LoginIn(BaseModel):
@@ -62,7 +72,7 @@ def create_app(settings=None) -> FastAPI:
 
     @app.get("/healthz")
     def healthz():
-        return {"ok": True}
+        return {"ok": True, "pot": _pot_alive()}
 
     @app.get("/api/session")
     def session(request: Request):

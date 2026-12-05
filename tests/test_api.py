@@ -161,3 +161,9 @@ def test_no_access_code_configured_denies(tmp_path, fake_convert):
     s = Settings(access_code="", secret_key="k", cookies_file=None, data_dir=tmp_path)
     with TestClient(create_app(s)) as c:
         assert c.post("/api/login", json={"code": ""}).status_code == 401
+
+
+def test_healthz_reports_pot_status(client, monkeypatch):
+    monkeypatch.setattr("app.main.POT_URL", "http://127.0.0.1:9/ping")
+    body = client.get("/healthz").json()
+    assert body == {"ok": True, "pot": False}
