@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const QUALITIES = { mp3: [128, 192, 320], mp4: [360, 720, 1080] };
   const DEFAULT_Q = { mp3: 192, mp4: 720 };
-  const HISTORY_KEY = "tunegrab.history";
+  const HISTORY_KEY = "takeaudio.history";
   const FILE_TTL_MS = 60 * 60 * 1000;
   const YT_RE = /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com|youtu\.be)\//i;
 
@@ -15,7 +15,6 @@
     });
     let data = {};
     try { data = await res.json(); } catch (_) {}
-    if (res.status === 401 && path !== "/api/login") { showLogin(); }
     if (!res.ok) {
       const detail = typeof data.detail === "string" ? data.detail : "Something went wrong. Please try again.";
       const err = new Error(detail); err.status = res.status; throw err;
@@ -30,22 +29,6 @@
     s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
     return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(sec).padStart(2, "0");
   };
-
-  // ---------- login ----------
-  function showLogin() {
-    show($("mainView"), false); show($("historyBtn"), false); show($("loginView"));
-    setTimeout(() => $("code").focus(), 50);
-  }
-  function showMain() {
-    show($("loginView"), false); show($("mainView")); show($("historyBtn"));
-  }
-  $("loginForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const btn = $("loginBtn"); btn.disabled = true; showError($("loginError"), "");
-    try { await api("/api/login", { code: $("code").value }); $("code").value = ""; showMain(); prefillFromShare(); }
-    catch (err) { showError($("loginError"), err.message); }
-    finally { btn.disabled = false; }
-  });
 
   // ---------- format & quality ----------
   function renderQualities() {
@@ -120,7 +103,7 @@
     } catch (err) {
       if (state.infoUrl !== url) return;
       state.infoUrl = ""; show($("resultCard"), false);
-      if (err.status !== 401) showError($("formError"), err.message);
+      showError($("formError"), err.message);
     }
   }
 
@@ -142,7 +125,7 @@
     } catch (err) {
       setBusy(false); show($("progressWrap"), false);
       if (!state.info) show($("resultCard"), false);
-      if (err.status !== 401) showError($("formError"), err.message);
+      showError($("formError"), err.message);
     }
   });
 
@@ -174,7 +157,6 @@
         setProgress(job.progress, label);
         state.poll = setTimeout(tick, 800);
       } catch (err) {
-        if (err.status === 401) return setBusy(false);
         if (!err.status && navigator.onLine === false) { state.poll = setTimeout(tick, 2000); return; }
         setBusy(false); show($("progressWrap"), false); showError($("formError"), err.message);
         show($("againBtn"));
@@ -247,8 +229,5 @@
   }
 
   // ---------- boot ----------
-  renderQualities(); onUrlChange();
-  api("/api/session").then((s) => {
-    if (s.authed) { showMain(); prefillFromShare(); } else showLogin();
-  }).catch(() => showLogin());
+  renderQualities(); onUrlChange(); prefillFromShare();
 })();

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="120" fill="#C2410C"/>
+  <rect x="24" y="24" width="464" height="464" rx="100" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="6"/>
+  <!-- T -->
+  <path d="M86 140 H246 V190 H192 V372 H140 V190 H86 Z" fill="#FFF6EC"/>
+  <!-- A as an upward play-triangle -->
+  <path d="M352 140 L440 372 H384 L368 326 H302 L318 280 H352 L336 230 L296 372 H254 L326 140 Z" fill="#FFF6EC"/>
+  <!-- sound wave under -->
+  <g fill="#FFF6EC" opacity=".9">
+    <rect x="150" y="402" width="16" height="30" rx="8"/><rect x="182" y="392" width="16" height="50" rx="8"/>
+    <rect x="214" y="384" width="16" height="66" rx="8"/><rect x="246" y="396" width="16" height="42" rx="8"/>
+    <rect x="278" y="388" width="16" height="58" rx="8"/><rect x="310" y="398" width="16" height="38" rx="8"/>
+    <rect x="342" y="404" width="16" height="26" rx="8"/>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
 {
-  "name": "TuneGrab",
-  "short_name": "TuneGrab",
+  "name": "TakeAudio by Harry Khan",
+  "short_name": "TakeAudio",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFF6EC",
@@ -8,7 +8,7 @@
   "icons": [
     {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}
+    {"src": "/logo.svg", "sizes": "any", "type": "image/svg+xml"}
   ],
   "share_target": {
     "action": "/",

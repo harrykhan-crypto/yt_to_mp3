@@ -13,7 +13,7 @@ URL = "https://youtu.be/dQw4w9WgXcQ"
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(access_code="friends123", secret_key="s3cret", cookies_file=None, data_dir=tmp_path)
+    return Settings(cookies_file=None, data_dir=tmp_path)
 
 
 @pytest.fixture
@@ -42,11 +42,6 @@ def client(settings, fake_convert):
         yield c
 
 
-def login(c):
-    r = c.post("/api/login", json={"code": "friends123"})
-    assert r.status_code == 200
-    return r
-
 
 def wait_done(c, job_id):
     for _ in range(100):
@@ -61,44 +56,23 @@ def test_healthz(client):
     assert client.get("/healthz").status_code == 200
 
 
-def test_requires_login(client):
-    assert client.post("/api/info", json={"url": URL}).status_code == 401
-    assert client.post("/api/convert", json={"url": URL, "format": "mp3", "quality": 192}).status_code == 401
-    assert client.get("/api/session").json() == {"authed": False}
 
 
-def test_wrong_code(client):
-    assert client.post("/api/login", json={"code": "nope"}).status_code == 401
-
-
-def test_login_sets_cookie(client):
-    r = login(client)
-    assert "tg_auth" in r.cookies
-    assert "httponly" in r.headers["set-cookie"].lower()
-    assert client.get("/api/session").json() == {"authed": True}
-
-
-def test_forged_cookie_rejected(client):
-    client.cookies.set("tg_auth", "forged.value")
-    assert client.post("/api/info", json={"url": URL}).status_code == 401
 
 
 def test_info(client):
-    login(client)
     r = client.post("/api/info", json={"url": URL})
     assert r.status_code == 200
     assert r.json()["title"] == "Söng"
 
 
 def test_info_bad_url(client):
-    login(client)
     r = client.post("/api/info", json={"url": "https://evil.com/x"})
     assert r.status_code == 400
     assert r.json()["detail"] == "Not a YouTube link"
 
 
 def test_convert_and_download(client, fake_convert):
-    login(client)
     r = client.post("/api/convert", json={"url": URL + "?list=PL1", "format": "mp3", "quality": 192})
     assert r.status_code == 200
     job = wait_done(client, r.json()["job_id"])
@@ -112,7 +86,6 @@ def test_convert_and_download(client, fake_convert):
 
 
 def test_convert_bad_quality(client):
-    login(client)
     r = client.post("/api/convert", json={"url": URL, "format": "mp3", "quality": 999})
     assert r.status_code == 400
 
@@ -121,7 +94,6 @@ def test_convert_error_message(client, monkeypatch):
     def boom(*a, **k):
         raise converter.ConvertError("This video is private.")
     monkeypatch.setattr(jobs, "convert", boom)
-    login(client)
     jid = client.post("/api/convert", json={"url": URL, "format": "mp3", "quality": 192}).json()["job_id"]
     job = wait_done(client, jid)
     assert job["status"] == "error" and job["error"] == "This video is private."
@@ -132,14 +104,12 @@ def test_unexpected_crash_is_generic(client, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("internal path /secret")
     monkeypatch.setattr(jobs, "convert", boom)
-    login(client)
     jid = client.post("/api/convert", json={"url": URL, "format": "mp4", "quality": 720}).json()["job_id"]
     job = wait_done(client, jid)
     assert job["status"] == "error" and "secret" not in job["error"]
 
 
 def test_unknown_job(client):
-    login(client)
     assert client.get("/api/jobs/nope").status_code == 404
     assert client.get("/api/jobs/nope/file").status_code == 404
 
@@ -147,7 +117,6 @@ def test_unknown_job(client):
 def test_sweep_expires_jobs(settings, fake_convert):
     app = create_app(settings)
     with TestClient(app) as c:
-        login(c)
         jid = c.post("/api/convert", json={"url": URL, "format": "mp3", "quality": 192}).json()["job_id"]
         job = wait_done(c, jid)
         path = app.state.jobs.get(jid).path
@@ -157,13 +126,35 @@ def test_sweep_expires_jobs(settings, fake_convert):
         assert not path.exists()
 
 
-def test_no_access_code_configured_denies(tmp_path, fake_convert):
-    s = Settings(access_code="", secret_key="k", cookies_file=None, data_dir=tmp_path)
-    with TestClient(create_app(s)) as c:
-        assert c.post("/api/login", json={"code": ""}).status_code == 401
-
 
 def test_healthz_reports_pot_status(client, monkeypatch):
     monkeypatch.setattr("app.main.POT_URL", "http://127.0.0.1:9/ping")
     body = client.get("/healthz").json()
     assert body == {"ok": True, "pot": False}
+
+
+def test_open_without_login(client):
+    assert client.post("/api/info", json={"url": URL}).status_code == 200
+
+
+def test_rate_limit_per_ip(settings, fake_convert, monkeypatch):
+    monkeypatch.setattr("app.main.CONVERT_LIMIT", 2)
+    with TestClient(create_app(settings)) as c:
+        h = {"Fly-Client-IP": "1.2.3.4"}
+        body = {"url": URL, "format": "mp3", "quality": 192}
+        assert c.post("/api/convert", json=body, headers=h).status_code == 200
+        assert c.post("/api/convert", json=body, headers=h).status_code == 200
+        r = c.post("/api/convert", json=body, headers=h)
+        assert r.status_code == 429
+        assert "limit" in r.json()["detail"].lower()
+        assert c.post("/api/convert", json=body, headers={"Fly-Client-IP": "5.6.7.8"}).status_code == 200
+
+
+def test_rate_limiter_window():
+    from app.ratelimit import RateLimiter
+    rl = RateLimiter(limit=2, window=3600)
+    assert rl.hit("a", now=0) is None
+    assert rl.hit("a", now=10) is None
+    wait = rl.hit("a", now=20)
+    assert wait == 3580
+    assert rl.hit("a", now=3601) is None
