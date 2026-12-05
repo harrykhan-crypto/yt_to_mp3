@@ -1,9 +1,31 @@
 """Settings read from environment variables."""
 import os
+import base64
+import binascii
 import hashlib
+import logging
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+
+
+log = logging.getLogger("tunegrab.config")
+
+
+def _decode_cookies(raw: str) -> str:
+    """Accept cookies.txt as plain text, with literal \\n escapes, or base64."""
+    raw = raw.strip()
+    if "\t" not in raw and "\\t" not in raw:
+        try:
+            raw = base64.b64decode(raw, validate=False).decode("utf-8")
+        except (binascii.Error, UnicodeDecodeError):
+            pass
+    return raw.replace("\\n", "\n").replace("\\t", "\t").replace("\r\n", "\n")
+
+
+def count_youtube_cookies(text: str) -> int:
+    return sum(1 for line in text.splitlines()
+               if "youtube.com\t" in line and not line.startswith("# "))
 
 
 @dataclass(frozen=True)
@@ -22,7 +44,9 @@ def get_settings() -> Settings:
     cookies = os.environ.get("YT_COOKIES", "").strip()
     if cookies:
         path = data_dir / "cookies.txt"
-        path.write_text(cookies.replace("\\n", "\n") + "\n")
+        text = _decode_cookies(cookies)
+        path.write_text(text + "\n")
+        log.info("YT_COOKIES loaded: %d youtube.com cookies", count_youtube_cookies(text))
         path.chmod(0o600)
         cookies_file = str(path)
     access_code = os.environ.get("ACCESS_CODE", "")
