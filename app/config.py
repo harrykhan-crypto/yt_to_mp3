@@ -1,6 +1,6 @@
 """Settings read from environment variables."""
 import os
-import secrets
+import hashlib
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -25,9 +25,12 @@ def get_settings() -> Settings:
         path.write_text(cookies.replace("\\n", "\n") + "\n")
         path.chmod(0o600)
         cookies_file = str(path)
+    access_code = os.environ.get("ACCESS_CODE", "")
+    # Stable default so logins survive machine restarts; changing ACCESS_CODE logs everyone out.
+    default_key = hashlib.sha256(f"tunegrab:{access_code}".encode()).hexdigest()
     return Settings(
-        access_code=os.environ.get("ACCESS_CODE", ""),
-        secret_key=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
+        access_code=access_code,
+        secret_key=os.environ.get("SECRET_KEY") or default_key,
         cookies_file=cookies_file,
         data_dir=data_dir,
     )

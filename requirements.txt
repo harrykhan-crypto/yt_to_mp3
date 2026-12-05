@@ -1,4 +1,4 @@
 fastapi==0.165.*
 uvicorn[standard]==0.54.*
-yt-dlp==2026.11.23
+yt-dlp[default]==2026.11.23
 itsdangerous==2.2.*
