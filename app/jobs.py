@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .converter import MP3_QUALITIES, MP4_HEIGHTS, ConvertError, convert
 
-log = logging.getLogger("tunegrab.jobs")
+log = logging.getLogger("takeaudio.jobs")
 FILE_TTL = 3600
 MAX_PENDING = 20
 

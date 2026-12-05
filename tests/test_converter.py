@@ -7,7 +7,7 @@ from app.config import Settings
 
 
 def settings(tmp_path, cookies=None):
-    return Settings(access_code="x", secret_key="k", cookies_file=cookies, data_dir=tmp_path)
+    return Settings(cookies_file=cookies, data_dir=tmp_path)
 
 
 def pp_keys(opts):

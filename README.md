@@ -1,6 +1,7 @@
-# TuneGrab: YouTube → MP3 / MP4
+# TakeAudio by Harry Khan
 
-Aap aur doston ke liye private converter. Link paste karo, MP3 ya MP4 chuno, download karo.
+*Take your audio, fast and easy.* YouTube link paste karo, MP3 ya MP4 chuno, download karo.
+Koi sign-up nahi. Har visitor ek ghante mein 15 conversions kar sakta hai.
 MP3 files mein gaane ka naam, artist aur cover photo andar hi hota hai.
 
 ## Deploy (ethiodeploy / Fly.io)
@@ -10,13 +11,12 @@ MP3 files mein gaane ka naam, artist aur cover photo andar hi hota hai.
 3. **Environment variables** mein daalein:
    | Naam | Value | Zaroori? |
    |---|---|---|
-   | `ACCESS_CODE` | doston ko dene wala code, jaise `gaane2026` | **haan** |
    | `YT_COOKIES` | neeche dekhein | sirf agar YouTube block kare |
 4. **Deploy** dabayein. 2–4 minute mein link mil jayega.
-5. Link aur access code doston ko bhej dein.
+5. Link sab ko bhej dein.
 
 Phone par: Chrome mein site kholo → menu → **Add to Home screen**. Is ke baad YouTube app
-mein **Share → TuneGrab** daba kar link seedha app mein aa jayega.
+mein **Share → TakeAudio** daba kar link seedha app mein aa jayega.
 
 ## Agar "YouTube blocked the server" aaye
 
@@ -41,12 +41,11 @@ YouTube aksar apni site badalta hai. Iska hal hota hai **yt-dlp** ko update karn
 
 | Variable | Default | Kaam |
 |---|---|---|
-| `ACCESS_CODE` | (khali → koi login nahi kar sakta) | doston ka shared code |
-| `SECRET_KEY` | code se bana hua | login cookie sign karne ke liye |
 | `YT_COOKIES` | — | YouTube cookies.txt ka text |
 | `DATA_DIR` | `/tmp/tunegrab` | files kahan rakhni hain |
 
 Limits: MP3 zyada se zyada 2 ghante, MP4 1 ghanta. Ek waqt mein 2 conversions.
+Har IP: 15 conversions aur 120 link checks ek ghante mein.
 Files 1 ghante baad delete ho jati hain.
 
 ## Developers
@@ -54,6 +53,9 @@ Files 1 ghante baad delete ho jati hain.
 ```bash
 pip install -r requirements-dev.txt
 pytest
-ACCESS_CODE=test uvicorn app.main:create_app --factory --reload --port 8080
+uvicorn app.main:create_app --factory --reload --port 8080
 ```
 Local run ke liye `ffmpeg` aur `deno` install hone chahiye.
+
+---
+Developed by **Hasnain Maqsood** · © 2026 TakeAudio · All rights reserved

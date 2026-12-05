@@ -130,3 +130,17 @@ All `/api/*` except login require the cookie.
 
 - Exact file/module layout, copy wording, small spacing details.
 - App name: placeholder "TuneGrab" until the owner picks one.
+
+## Update 2026-12-05: TakeAudio branding, open access
+
+Owner's request after launch:
+
+- **Name:** TakeAudio, "by Harry Khan". Logo: "TA" monogram on #C2410C with a sound wave.
+- **Owner photo:** cropped face from the owner's own cartoon sketch, shown round in the top bar.
+- **Welcome:** "Welcome to TakeAudio" chip, then an animated headline that flows in word by word:
+  "Take your audio, fast and easy." → "Are you waiting? Why? Let's go, do it!" (9 s loop;
+  reduced-motion users see the first line only).
+- **Top bar:** dark (#2B1A10) floating, sticky pill with logo, name, history button and avatar.
+- **Footer:** "Developed by Hasnain Maqsood · © 2026 TakeAudio · All rights reserved".
+- **Access code removed** (overrides the earlier anti-goal "anyone can use it"). Replaced by a
+  per-IP limit: 15 conversions and 120 link checks per hour (IP from `Fly-Client-IP`).
