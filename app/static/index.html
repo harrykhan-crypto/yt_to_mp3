@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF6EC">
+<title>TuneGrab</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </span>
+      <span class="name">TuneGrab</span>
+    </div>
+    <button type="button" class="icon-btn" id="historyBtn" aria-label="Recent downloads" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+    </button>
+  </header>
+
+  <!-- Access code -->
+  <section id="loginView" class="view" hidden>
+    <div class="hero">
+      <h1>Welcome</h1>
+      <p class="muted">Enter the access code your friend gave you.</p>
+    </div>
+    <form id="loginForm" class="stack">
+      <label for="code" class="label">Access code</label>
+      <input id="code" class="field" type="password" autocomplete="current-password" required>
+      <button type="submit" class="primary" id="loginBtn">Enter</button>
+      <p class="error" id="loginError" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <!-- Converter -->
+  <section id="mainView" class="view" hidden>
+    <div class="hero">
+      <h1>YouTube to MP3 &amp; MP4</h1>
+      <p class="muted">Your music, always with you.</p>
+    </div>
+    <form id="convertForm" class="stack" novalidate>
+      <label for="url" class="label">YouTube link</label>
+      <div class="field-row">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        <input id="url" type="url" inputmode="url" placeholder="Paste a YouTube link" autocomplete="off" spellcheck="false">
+        <button type="button" class="ghost small" id="pasteBtn">Paste</button>
+        <button type="button" class="ghost small" id="clearBtn" aria-label="Clear link" hidden>✕</button>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Format">
+        <button type="button" role="radio" class="chip" data-format="mp3" aria-checked="true">MP3 · Audio</button>
+        <button type="button" role="radio" class="chip" data-format="mp4" aria-checked="false">MP4 · Video</button>
+      </div>
+      <div class="seg" id="qualities" role="radiogroup" aria-label="Quality"></div>
+      <button type="submit" class="primary" id="convertBtn">Convert</button>
+      <p class="error" id="formError" role="alert" hidden></p>
+    </form>
+
+    <section class="card" id="resultCard" hidden aria-live="polite">
+      <div class="media">
+        <div class="thumb"><img id="thumb" alt="" hidden></div>
+        <div class="meta">
+          <span class="title" id="title"></span>
+          <span class="muted sub" id="sub"></span>
+        </div>
+      </div>
+      <div id="progressWrap" hidden>
+        <div class="progress-label muted"><span id="stage">Converting…</span><span id="pct">0%</span></div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><div id="barFill"></div></div>
+      </div>
+      <a class="primary dl" id="downloadBtn" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span id="downloadLabel">Download</span>
+      </a>
+      <button type="button" class="ghost" id="againBtn" hidden>Convert another</button>
+    </section>
+  </section>
+  <p class="foot muted">For personal use. Files are deleted after 1 hour.</p>
+</main>
+
+<dialog id="historySheet" class="sheet" aria-labelledby="historyTitle">
+  <div class="sheet-head">
+    <h2 id="historyTitle">Recent</h2>
+    <button type="button" class="icon-btn" id="closeHistory" aria-label="Close">✕</button>
+  </div>
+  <ul id="historyList" class="history"></ul>
+  <p class="muted" id="historyEmpty">Nothing yet. Your conversions show up here.</p>
+</dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>
