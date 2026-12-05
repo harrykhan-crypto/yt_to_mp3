@@ -61,6 +61,7 @@
       b.textContent = state.format === "mp3" ? q + "k" : q + "p";
       b.setAttribute("aria-checked", String(q === state.quality));
       if (state.format === "mp4" && !state.heights.includes(q)) { b.disabled = true; b.title = "Not available for this video"; }
+      if (state.busy) b.disabled = true;
       b.addEventListener("click", () => { state.quality = q; renderQualities(); });
       box.appendChild(b);
     }
