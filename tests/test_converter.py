@@ -124,3 +124,59 @@ def test_convert_rejects_live(monkeypatch, tmp_path):
     monkeypatch.setattr(converter, "YoutubeDL", Live)
     with pytest.raises(converter.ConvertError, match="Live"):
         converter.convert("u", "mp3", 192, tmp_path, settings(tmp_path), lambda p: None)
+
+
+@pytest.fixture(autouse=True)
+def _empty_info_cache():
+    converter.clear_info_cache()
+    yield
+    converter.clear_info_cache()
+
+
+class CountingYDL(FakeYDL):
+    extracts = 0
+    fail_downloads = 0
+
+    def extract_info(self, url, download=False):
+        type(self).extracts += 1
+        return dict(self.info)
+
+    def process_ie_result(self, info, download=True):
+        if type(self).fail_downloads:
+            type(self).fail_downloads -= 1
+            raise RuntimeError("HTTP Error 403: Forbidden")
+        return super().process_ie_result(info, download)
+
+
+URL = "https://www.youtube.com/watch?v=abcdefghijk"
+
+
+def test_convert_reuses_info_from_preview(monkeypatch, tmp_path):
+    class Y(CountingYDL):
+        extracts = 0
+    monkeypatch.setattr(converter, "YoutubeDL", Y)
+    converter.fetch_info(URL, settings(tmp_path))
+    converter.convert(URL, "mp3", 192, tmp_path, settings(tmp_path), lambda p: None)
+    assert Y.extracts == 1  # YouTube is asked once, not twice
+
+
+def test_cached_info_expires(monkeypatch, tmp_path):
+    class Y(CountingYDL):
+        extracts = 0
+    monkeypatch.setattr(converter, "YoutubeDL", Y)
+    clock = [1000.0]
+    monkeypatch.setattr(converter.time, "monotonic", lambda: clock[0])
+    converter.fetch_info(URL, settings(tmp_path))
+    clock[0] += converter.INFO_TTL + 1
+    converter.convert(URL, "mp3", 192, tmp_path, settings(tmp_path), lambda p: None)
+    assert Y.extracts == 2
+
+
+def test_stale_cached_info_falls_back_to_fresh_lookup(monkeypatch, tmp_path):
+    class Y(CountingYDL):
+        extracts = 0
+        fail_downloads = 1
+    monkeypatch.setattr(converter, "YoutubeDL", Y)
+    converter.fetch_info(URL, settings(tmp_path))
+    path, _ = converter.convert(URL, "mp3", 192, tmp_path, settings(tmp_path), lambda p: None)
+    assert path.exists() and Y.extracts == 2

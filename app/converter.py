@@ -1,5 +1,8 @@
 """Thin wrapper around yt-dlp + ffmpeg."""
+import copy
 import re
+import threading
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -12,6 +15,43 @@ MAX_DURATION = {"mp3": 7200, "mp4": 3600}
 
 class ConvertError(Exception):
     """Error whose message is safe to show to the user."""
+
+
+# The preview lookup (/api/info) already does the slow part of talking to YouTube:
+# page, player JS challenge (deno) and PO token. Keep that result for a few minutes so
+# the Convert click can start downloading right away instead of asking YouTube again.
+INFO_TTL = 600
+INFO_CACHE_MAX = 30
+_info_cache: dict[str, tuple[float, dict]] = {}
+_info_lock = threading.Lock()
+
+
+def _cache_put(url: str, info: dict) -> None:
+    with _info_lock:
+        _info_cache[url] = (time.monotonic(), info)
+        while len(_info_cache) > INFO_CACHE_MAX:
+            _info_cache.pop(next(iter(_info_cache)))
+
+
+def _cache_get(url: str) -> dict | None:
+    with _info_lock:
+        hit = _info_cache.get(url)
+        if not hit:
+            return None
+        if time.monotonic() - hit[0] > INFO_TTL:
+            _info_cache.pop(url, None)
+            return None
+        return copy.deepcopy(hit[1])
+
+
+def _cache_drop(url: str) -> None:
+    with _info_lock:
+        _info_cache.pop(url, None)
+
+
+def clear_info_cache() -> None:
+    with _info_lock:
+        _info_cache.clear()
 
 
 def _base_opts(settings) -> dict:
@@ -97,6 +137,7 @@ def fetch_info(url: str, settings) -> dict:
             info = ydl.extract_info(url, download=False)
     except Exception as exc:  # yt-dlp raises DownloadError/ExtractorError
         raise ConvertError(friendly_error(str(exc))) from exc
+    _cache_put(url, info)
     max_h = max((f.get("height") or 0 for f in info.get("formats") or []
                  if f.get("vcodec") not in (None, "none")), default=0)
     heights = [h for h in MP4_HEIGHTS if h <= max_h] or [MP4_HEIGHTS[0]]
@@ -125,11 +166,25 @@ def convert(url: str, fmt: str, quality: int, out_dir: Path, settings,
             on_progress(min(90, int(streams["n"] / parts * 90)))
 
     opts = build_opts(fmt, quality, out_dir, settings, hook)
+    cached = _cache_get(url)
+    _cache_drop(url)  # use a preview result at most once
     try:
         with YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=False)
-            _check(info, fmt)
-            ydl.process_ie_result(info, download=True)
+            info = None
+            if cached is not None:
+                _check(cached, fmt)
+                try:
+                    ydl.process_ie_result(cached, download=True)
+                    info = cached
+                except Exception:
+                    # Stream links in the preview may have gone stale: clean up and look it up fresh.
+                    for leftover in out_dir.iterdir():
+                        leftover.unlink(missing_ok=True)
+                    streams.update(n=0, last=None)
+            if info is None:
+                info = ydl.extract_info(url, download=False)
+                _check(info, fmt)
+                ydl.process_ie_result(info, download=True)
     except ConvertError:
         raise
     except Exception as exc:
