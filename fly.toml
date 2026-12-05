@@ -5,6 +5,8 @@
 
 app = 'yt-to-mp3'
 primary_region = 'iad'
+# Extra virtual memory so a conversion (yt-dlp + deno + ffmpeg) can't crash the machine
+swap_size_mb = 1024
 
 [build]
   dockerfile = 'Dockerfile'
