@@ -158,3 +158,12 @@ def test_rate_limiter_window():
     wait = rl.hit("a", now=20)
     assert wait == 3580
     assert rl.hit("a", now=3601) is None
+
+
+def test_one_conversion_at_a_time_to_fit_in_memory(tmp_path):
+    from app.jobs import JobManager
+    m = JobManager(Settings(cookies_file=None, data_dir=tmp_path))
+    try:
+        assert m._pool._max_workers == 1
+    finally:
+        m.shutdown()

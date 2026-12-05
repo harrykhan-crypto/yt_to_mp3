@@ -35,7 +35,7 @@ class Job:
 
 
 class JobManager:
-    def __init__(self, settings, workers: int = 2):
+    def __init__(self, settings, workers: int = 1):
         self.settings = settings
         self._jobs: dict[str, Job] = {}
         self._lock = threading.Lock()
